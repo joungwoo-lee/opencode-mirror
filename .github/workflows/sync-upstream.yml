@@ -64,7 +64,7 @@ jobs:
                   ("clientID", "GOOGLE_AI_PLAN_CLIENT_ID"),
                   ("clientSecret", "GOOGLE_AI_PLAN_CLIENT_SECRET"),
               ):
-                  pattern = rf'(?m)^const {name}\s*=\s*["\x27][^"\x27]+["\x27];?\s*$'
+                  pattern = rf'(?m)^const {name}\s*=\s*["\x27][^"\x27]+["\x27];?[ \t]*$'
                   content, count = re.subn(pattern, f'const {name} = process.env.{env} ?? ""', content)
                   if count != 1:
                       raise SystemExit(f"Unexpected {name} declaration; refusing to mirror embedded credentials")
