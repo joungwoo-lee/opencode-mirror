@@ -40,7 +40,7 @@ jobs:
           set -euo pipefail
           git remote add upstream https://github.com/anomalyco/opencode.git || git remote set-url upstream https://github.com/anomalyco/opencode.git
           git fetch --depth=1 upstream dev
-          # Replace tracked files with upstream snapshot, while retaining this mirror's commit ancestry.
+          # Replace tracked files with upstream snapshot while retaining mirror history.
           git read-tree --reset -u FETCH_HEAD
 
       - name: Remove LFS candidate files
@@ -50,7 +50,7 @@ jobs:
           rm -f packages/console/app/src/asset/lander/opencode-comparison-min.mp4
           rm -f packages/console/app/src/asset/lander/opencode-min.mp4
 
-      - name: Remove upstream embedded Google OAuth credentials
+      - name: Remove embedded Google OAuth credentials
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -64,41 +64,10 @@ jobs:
                   ("clientID", "GOOGLE_AI_PLAN_CLIENT_ID"),
                   ("clientSecret", "GOOGLE_AI_PLAN_CLIENT_SECRET"),
               ):
-                  pattern = rf'(?m)^const {name}\s*=\s*["\x27][^"\x27]+["\x27];?\s*
-        run: |
-          set -euo pipefail
-          
-          # 1. 워크플로우 폴더 정리 후 커스텀 워크플로우 복원
-          rm -rf .github/workflows
-          mkdir -p .github/workflows
-          cp -a /tmp/preserved/.github/workflows/sync-upstream.yml .github/workflows/
-          if [ -f /tmp/preserved/.github/workflows/opencode-mirror-build.yml ]; then
-            cp -a /tmp/preserved/.github/workflows/opencode-mirror-build.yml .github/workflows/
-          fi
-          
-          # 2. opencode_offline_setup 폴더 복원 (기존 것을 덮어쓰거나 새로 생성)
-          if [ -d /tmp/preserved/opencode_offline_setup ]; then
-            rm -rf opencode_offline_setup
-            cp -a /tmp/preserved/opencode_offline_setup ./
-          fi
-
-      - name: Commit and push when changed
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          
-          git add -A
-          if git diff --quiet && git diff --cached --quiet; then
-            echo "No changes to commit"
-            exit 0
-          fi
-          git commit -m "chore: sync from upstream and ensure opencode_offline_setup preservation"
-          git push origin HEAD:main
-
+                  pattern = rf'(?m)^const {name}\s*=\s*["\x27][^"\x27]+["\x27];?\s*$'
                   content, count = re.subn(pattern, f'const {name} = process.env.{env} ?? ""', content)
                   if count != 1:
-                      raise SystemExit(f"Unexpected {name} declaration: refusing to mirror possible embedded credentials")
+                      raise SystemExit(f"Unexpected {name} declaration; refusing to mirror embedded credentials")
               path.write_text(content)
           PY
 
@@ -132,4 +101,4 @@ jobs:
             exit 0
           fi
           git commit -m "chore: sync from upstream and ensure opencode_offline_setup preservation"
-          git push --force-with-lease origin main
+          git push origin HEAD:main
